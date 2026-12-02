@@ -79,8 +79,7 @@ td.n{text-align:right;white-space:nowrap}
       <div class="lbl">Середня витрата в польоті</div>
       <div class="big" id="rate">—<small>л/год</small></div>
       <div class="kpis">
-        <div class="k w"><b id="eng">—</b><span>двигун</span></div>
-        <div class="k w"><b id="prop">—</b><span>пропелер</span></div>
+        <div class="k w"><b id="eng">—</b><span>двигун - пропелер</span></div>
         <div class="k"><b id="used">—</b><span>витрачено, л</span></div>
         <div class="k"><b id="time">—</b><span>час у повітрі</span></div>
         <div class="k"><b id="oil">—</b><span>масла в суміші, л</span></div>
@@ -181,8 +180,7 @@ function calc(){
   const s={};for(const k of F)s[k]=$(k).value;
   try{localStorage.setItem('trike-fuel',JSON.stringify(s))}catch(e){}
   $('bort').textContent=s.note.trim()?'Борт № '+s.note.trim():'';
-  $('eng').textContent=[s.ename,s.etype.toLowerCase(),s.cyl.toLowerCase()].filter(Boolean).join(' · ')||'—';
-  $('prop').textContent=s.ptype||'—';
+  $('eng').textContent=[s.ename,s.ptype].filter(Boolean).join(' - ')||'—';
   const filled=num(s.filled),dr=num(s.drained),tank=num(s.tank),ratio=num(s.ratio),sp=num(s.speed);
   const hrs=(num(s.h)||0)+(num(s.m)||0)/60;
   const two=s.etype==='Двотактний';
