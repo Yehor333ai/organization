@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Витрата палива</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical pilot's tool, calm and exact, like a flight log
+   IDEA: a cockpit fuel gauge + paper flight-log card
+   PICTURE: live gauge/tank showing filled vs drained, big л/год readout
+   COLOUR and TYPE: sky blue field, white cards, fuel orange accent; Barlow Condensed + Barlow
+   LAYOUT: modest title, gauge + result on top, input cards below, journal at the end */
+:root{color-scheme:light dark;
+--bg:light-dark(#e9f2fa,#0c1724);--sky:light-dark(#1f6fb2,#0f3556);--card:light-dark(#fff,#13243a);
+--ink:light-dark(#0f2133,#e6eef7);--mute:light-dark(#566b80,#93a9bf);--line:light-dark(#d3e0ec,#24405f);
+--acc:#f2711c;--ok:light-dark(#1d7a4a,#5fd39a);--bad:light-dark(#b42318,#ff8a7a);--in:light-dark(#f5f9fc,#0e1c2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif}
+.top{background:var(--sky);color:#fff;padding:clamp(22px,4vw,44px) max(5vw,16px) clamp(90px,10vw,120px)}
+.brand{font:700 24px/1 "Barlow Condensed",sans-serif;margin-bottom:14px;letter-spacing:.02em}
+.top h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:700;text-wrap:balance}
+.top p{margin:6px 0 0;opacity:.85;max-width:60ch}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,16px) 48px}
+.hero{margin-top:-80px;background:var(--card);border-radius:18px;box-shadow:0 10px 30px rgba(10,40,70,.15);
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;padding:clamp(18px,3vw,32px);align-items:center}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.big{font-size:clamp(56px,10vw,96px);line-height:1;font-weight:700;color:var(--acc);white-space:nowrap}
+.big small{font-size:.38em;color:var(--mute);margin-left:6px;font-weight:600}
+.lbl{color:var(--mute);font-size:15px}
+.bort{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin-bottom:8px;overflow-wrap:anywhere}.bort:empty{display:none}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:18px}
+.k{background:var(--in);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.k b{display:block;font:600 24px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.k span{font-size:13px;color:var(--mute)}
+.msg{margin-top:12px;font-size:15px;min-height:1.4em}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px;margin-top:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 8px}
+.card h2{margin:0 0 10px;font-size:24px;font-weight:600}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:12px}
+input,select{display:block;width:100%;margin-top:4px;font:16px Barlow,sans-serif;color:var(--ink);background:var(--in);
+ border:1px solid var(--line);border-radius:9px;min-height:44px;padding:8px 10px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.opt{font-size:13px;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);
+ background:var(--card);color:var(--ink);cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.log{margin-top:26px}.log h2{font-size:28px;margin:0 0 8px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;font-size:15px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+.empty{color:var(--mute);padding:14px 0}
+.del{min-height:36px;padding:0 10px;font-size:14px}
+.avg{margin:10px 0;color:var(--mute)}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.fig{min-height:220px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Zero Team</div>
+  <h1>Витрата палива</h1>
+</header>
+
+<main class="wrap">
+  <section class="hero" aria-live="polite">
+    <div class="fig"><svg id="g" role="img" aria-label="Шкала: залито, витрачено, злито"></svg></div>
+    <div>
+      <div class="bort" id="bort"></div>
+      <div class="lbl">Середня витрата в польоті</div>
+      <div class="big" id="rate">—<small>л/год</small></div>
+      <div class="kpis">
+        <div class="k"><b id="used">—</b><span>витрачено, л</span></div>
+        <div class="k"><b id="time">—</b><span>час у повітрі</span></div>
+        <div class="k"><b id="oil">—</b><span>масла в суміші, л</span></div>
+        <div class="k"><b id="per100">—</b><span>л на 100 км</span></div>
+        <div class="k"><b id="endur">—</b><span>на повному баку</span></div>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Заправка</h2>
+      <div class="row">
+        <label>Залито в бак, л<input id="filled" inputmode="decimal" placeholder="напр. 30"></label>
+        <label>Об'єм бака, л <span class="opt">(необов.)</span><input id="tank" inputmode="decimal" placeholder="напр. 40"></label>
+      </div>
+      <label>Бензин (АЗС ОККО)<select id="fsel"></select><input id="fuel" placeholder="впишіть тип бензину" style="display:none"></label>
+      <label>Масло двотактне
+        <select id="oiltype"><option>Не потрібне (4-тактний)</option><option>Мінеральне</option><option>Напівсинтетичне</option><option selected>Синтетичне</option><option>Синтетичне на естерах</option></select>
+      </label>
+      <div class="row">
+        <label>Марка масла<select id="osel"></select><input id="oilbrand" placeholder="впишіть марку масла" style="display:none"></label>
+        <label>Масла на 1 л бензину, мл<input id="ratio" inputmode="decimal" value="25" placeholder="25"></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Двигун і пропелер</h2>
+      <label>Тип ДВЗ
+        <select id="etype"><option selected>Двотактний</option><option>Чотиритактний</option></select>
+      </label>
+      <label>Кількість циліндрів
+        <select id="cyl"><option value="">— не вказано —</option><option>Двоциліндровий</option><option>Чотирициліндровий</option></select>
+      </label>
+      <label>Назва двигуна<select id="esel"></select><input id="ename" placeholder="впишіть назву двигуна" style="display:none"></label>
+      <label>Вид пропелера<select id="psel"></select><input id="ptype" placeholder="впишіть вид пропелера" style="display:none"></label>
+    </section>
+
+    <section class="card">
+      <h2>Політ і злив</h2>
+      <div class="row">
+        <label>Години<input id="h" inputmode="numeric" placeholder="1"></label>
+        <label>Хвилини<input id="m" inputmode="numeric" placeholder="30"></label>
+      </div>
+      <label>Злито палива після польоту, л<input id="drained" inputmode="decimal" placeholder="напр. 6.5"></label>
+      <label>Середня шляхова швидкість, м/с <span class="opt">(необов., для л/100 км)</span><input id="speed" inputmode="decimal" placeholder="напр. 22"></label>
+      <label>Номер борта<input id="note" placeholder="напр. 0123"></label>
+    </section>
+  </div>
+
+  <div class="btns">
+    <button class="p" id="save">Записати політ у журнал</button>
+    <button id="copy">Скопіювати результат</button>
+    <button id="clear">Очистити поля</button>
+  </div>
+
+  <section class="log">
+    <h2>Журнал польотів</h2>
+    <div class="avg" id="avg"></div>
+    <div id="logbox"></div>
+  </section>
+
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const F=['filled','tank','fuel','oiltype','oilbrand','ratio','etype','cyl','ename','ptype','h','m','drained','speed','note'];
+const num=v=>{v=String(v||'').trim().replace(',','.');return v===''?NaN:Number(v)};
+const f1=x=>x.toLocaleString('uk-UA',{maximumFractionDigits:1,minimumFractionDigits:1});
+const f2=x=>x.toLocaleString('uk-UA',{maximumFractionDigits:2});
+const hm=hrs=>{const t=Math.round(hrs*60);return Math.floor(t/60)+' год '+String(t%60).padStart(2,'0')+' хв'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={},log=[];
+try{st=JSON.parse(localStorage.getItem('trike-fuel')||'{}');log=JSON.parse(localStorage.getItem('trike-log')||'[]')}catch(e){}
+for(const k of F)if(st[k]!=null)$(k).value=st[k];
+const OTHER='__other';
+function pick(selId,inpId,list,first){
+  const sel=$(selId),inp=$(inpId);
+  sel.innerHTML=`<option value="">${first}</option>`+list.map(x=>`<option>${esc(x)}</option>`).join('')+`<option value="${OTHER}">Інший — вписати свій…</option>`;
+  const v=inp.value;
+  if(v&&list.includes(v))sel.value=v;
+  else if(v){sel.value=OTHER;inp.style.display='block'}
+  sel.addEventListener('change',()=>{
+    if(sel.value===OTHER){inp.value='';inp.style.display='block';inp.focus()}
+    else{inp.style.display='none';inp.value=sel.value}
+    calc();
+  });
+}
+pick('esel','ename',['BullDog','Rivne','Cheh','DSSMax','OTTO'],'— оберіть двигун —');
+pick('fsel','fuel',['А-95 Pulls','А-95 Євро'],'— оберіть бензин —');
+pick('psel','ptype',['32х24','32х26','32х26х3'],'— оберіть пропелер —');
+pick('osel','oilbrand',['Motul 800 2T','Motul 710 2T','Castrol Power 1 Racing 2T','Aeroshell Sport Plus 2','Ipone R2000 RS','Liqui Moly 2T Synth'],'— оберіть масло —');
+let R=null;
+
+function calc(){
+  const s={};for(const k of F)s[k]=$(k).value;
+  try{localStorage.setItem('trike-fuel',JSON.stringify(s))}catch(e){}
+  $('bort').textContent=s.note.trim()?'Борт № '+s.note.trim():'';
+  const filled=num(s.filled),dr=num(s.drained),tank=num(s.tank),ratio=num(s.ratio),sp=num(s.speed);
+  const hrs=(num(s.h)||0)+(num(s.m)||0)/60;
+  const two=s.etype==='Двотактний';
+  const msg=$('msg');msg.className='msg';msg.textContent='';R=null;
+  const set=(id,v)=>$(id).textContent=v;
+  ['used','time','oil','per100','endur'].forEach(i=>set(i,'—'));
+  $('rate').innerHTML='—<small>л/год</small>';
+  set('time',hrs>0?hm(hrs):'—');
+  if(isNaN(filled)||isNaN(dr)){msg.textContent='Вкажіть, скільки залито і скільки злито.';draw(filled,dr,null);return}
+  if(dr>filled){msg.className='msg bad';msg.textContent='Злито більше, ніж залито — перевірте цифри (може, в баку був залишок до заправки?).';draw(filled,dr,null);return}
+  if(!isNaN(tank)&&filled>tank){msg.className='msg bad';msg.textContent='Залито більше, ніж об\'єм бака.'}
+  const used=filled-dr;
+  set('used',f1(used));
+  if(two&&ratio>0)set('oil',f2(used*ratio/(1000+ratio)));
+  else if(!two)set('oil','—');
+  draw(filled,dr,used);
+  if(!(hrs>0)){msg.className='msg bad';msg.textContent='Вкажіть час у повітрі, щоб порахувати л/год.';return}
+  const rate=used/hrs;
+  $('rate').innerHTML=esc(f1(rate))+'<small>л/год</small>';
+  if(sp>0)set('per100',f1(rate/(sp*3.6)*100));
+  if(tank>0&&rate>0)set('endur',hm(tank/rate));
+  if(!msg.textContent){msg.className='msg ok';msg.textContent=`Витрачено ${f1(used)} л за ${hm(hrs)}.`+(two&&!(ratio>0)?' Вкажіть, скільки мл масла на 1 л бензину.':'')}
+  R={date:new Date().toLocaleDateString('uk-UA'),note:s.note,engine:[s.ename||s.etype,s.cyl.toLowerCase()].filter(Boolean).join(', '),etype:s.etype,prop:s.ptype||'—',
+     fuel:s.fuel,oil:two?[s.oiltype,s.oilbrand,ratio>0?ratio+' мл/л':''].filter(Boolean).join(', '):'—',filled,dr,used,hrs,rate,per100:sp>0?rate/(sp*3.6)*100:null};
+}
+
+function draw(filled,dr,used){
+  const s=$('g');if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const tank=num($('tank').value);
+  const cap=Math.max(tank>0?tank:0,filled>0?filled:0,dr>0?dr:0,1);
+  const tw=Math.min(W*.42,150),tx=(W-tw)/2-(W>360?40:0),ty=18,th=H-50;
+  const y=v=>ty+th-(Math.max(0,Math.min(v,cap))/cap)*th;
+  let o=`<defs><linearGradient id="fl" x1="0" x2="1"><stop offset="0" stop-color="#f2711c"/><stop offset=".5" stop-color="#ff9a4d"/><stop offset="1" stop-color="#d95f10"/></linearGradient>
+  <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".3" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+  <ellipse cx="${tx+tw/2}" cy="${ty+th+14}" rx="${tw*.6}" ry="7" fill="currentColor" opacity=".12"/>
+  <rect x="${tx}" y="${ty}" width="${tw}" height="${th}" rx="16" fill="var(--in)" stroke="var(--line)" stroke-width="2"/>`;
+  if(filled>0){
+    o+=`<rect x="${tx+4}" y="${y(filled)}" width="${tw-8}" height="${ty+th-4-y(filled)}" rx="12" fill="url(#fl)" opacity="${used!=null?.28:.9}"/>`;
+    if(dr>0&&used!=null)o+=`<rect x="${tx+4}" y="${y(dr)}" width="${tw-8}" height="${ty+th-4-y(dr)}" rx="12" fill="url(#fl)"/>`;
+  }
+  o+=`<rect x="${tx}" y="${ty}" width="${tw}" height="${th}" rx="16" fill="url(#gl)"/>`;
+  for(let i=1;i<4;i++){const yy=ty+th*i/4;o+=`<line x1="${tx}" x2="${tx+12}" y1="${yy}" y2="${yy}" stroke="var(--mute)" stroke-width="1.5"/>`}
+  const lx=tx+tw+12,lab=(v,t,c)=>W>300?`<line x1="${tx+tw-6}" x2="${lx-2}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-width="2" stroke-dasharray="3 3"/><text x="${lx}" y="${y(v)+5}" fill="${c}" font-size="14" font-family="Barlow">${t}</text>`:'';
+  if(filled>0)o+=lab(filled,'залито '+f1(filled),'var(--ink)');
+  if(dr>=0&&used!=null){const yy=Math.abs(y(dr)-y(filled))<20?dr-cap*.08:dr;o+=lab(Math.max(yy,0),'злито '+f1(dr),'var(--acc)')}
+  if(used!=null&&used>0&&y(dr)-y(filled)>26)o+=`<text x="${tx+tw/2}" y="${(y(filled)+y(dr))/2+6}" text-anchor="middle" fill="var(--ink)" font-size="17" font-weight="600" font-family="Barlow Condensed">−${f1(used)} л</text>`;
+  if(tank>0)o+=`<text x="${tx+tw/2}" y="${ty+th+29}" text-anchor="middle" fill="var(--mute)" font-size="13" font-family="Barlow">бак ${f1(tank)} л</text>`;
+  s.innerHTML=o;
+}
+
+function renderLog(){
+  const box=$('logbox');
+  if(!log.length){box.innerHTML='<div class="empty">Поки порожньо. Порахуйте політ і натисніть «Записати політ у журнал» — тут з\'явиться історія і середня витрата по кожному двигуну.</div>';$('avg').textContent='';return}
+  box.innerHTML=`<table class="stack"><thead><tr><th>Дата / борт</th><th>Двигун / проп</th><th>Паливо, масло</th><th>Залито</th><th>Злито</th><th>Час</th><th>л/год</th><th>л/100 км</th><th></th></tr></thead><tbody>`+
+  log.map((r,i)=>`<tr><td>${esc(r.date)}${r.note?'<br><span class="opt">'+esc(r.note)+'</span>':''}</td><td>${esc(r.engine)}<br><span class="opt">${esc(r.prop)}</span></td><td>${esc(r.fuel)}<br><span class="opt">${esc(r.oil)}</span></td>
+  <td class="n">${f1(r.filled)}</td><td class="n">${f1(r.dr)}</td><td class="n">${hm(r.hrs)}</td><td class="n"><b>${f1(r.rate)}</b></td><td class="n">${r.per100!=null?f1(r.per100):'—'}</td>
+  <td><button class="del" data-i="${i}" aria-label="Видалити запис">Видалити</button></td></tr>`).join('')+'</tbody></table>';
+  const by={};for(const r of log){const k=r.engine;(by[k]=by[k]||{u:0,h:0,n:0});by[k].u+=r.used;by[k].h+=r.hrs;by[k].n++}
+  $('avg').textContent='Середня витрата (сумарне паливо / сумарний час): '+Object.entries(by).map(([k,v])=>`${k} — ${f1(v.u/v.h)} л/год (${v.n} пол.)`).join('; ');
+}
+function saveLog(){try{localStorage.setItem('trike-log',JSON.stringify(log))}catch(e){}}
+
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));
+$('etype').addEventListener('change',()=>{if($('etype').value==='Чотиритактний')$('oiltype').value='Не потрібне (4-тактний)';calc()});
+$('save').addEventListener('click',()=>{calc();if(!R){$('msg').className='msg bad';$('msg').textContent='Немає повного розрахунку — заповніть залито, злито і час.';return}
+  log.unshift(R);saveLog();renderLog();$('msg').className='msg ok';$('msg').textContent='Політ записано в журнал.'});
+$('logbox').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;log.splice(+b.dataset.i,1);saveLog();renderLog()});
+$('clear').addEventListener('click',()=>{for(const k of ['filled','h','m','drained','note'])$(k).value='';calc()});
+$('copy').addEventListener('click',async()=>{calc();if(!R)return;
+  const t=`${R.date}${R.note?', борт '+R.note:''}\nДвигун: ${R.engine}; проп: ${R.prop}\nПаливо: ${R.fuel}; масло: ${R.oil}\nЗалито ${f1(R.filled)} л, злито ${f1(R.dr)} л, витрачено ${f1(R.used)} л\nЧас у повітрі: ${hm(R.hrs)}\nВитрата: ${f1(R.rate)} л/год`+(R.per100!=null?`, ${f1(R.per100)} л/100 км`:'');
+  try{await navigator.clipboard.writeText(t);$('msg').textContent='Скопійовано.'}catch(e){$('msg').textContent='Не вдалося скопіювати в цьому вікні.'}});
+const ro=new ResizeObserver(calc);ro.observe($('g'));
+calc();renderLog();
+}
+</script>
+</body>
+</html>
