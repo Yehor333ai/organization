@@ -32,7 +32,7 @@ h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif}
 .big small{font-size:.38em;color:var(--mute);margin-left:6px;font-weight:600}
 .lbl{color:var(--mute);font-size:15px}
 .bort{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin-bottom:8px;overflow-wrap:anywhere}.bort:empty{display:none}
-.eq{white-space:pre-line;font-size:16px;margin-bottom:10px;overflow-wrap:anywhere}.eq:empty{display:none}
+.k.w b{white-space:normal;overflow-wrap:anywhere;font-size:20px;line-height:1.15}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:18px}
 .k{background:var(--in);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .k b{display:block;font:600 24px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
@@ -76,10 +76,11 @@ td.n{text-align:right;white-space:nowrap}
     <div class="fig"><svg id="g" role="img" aria-label="Шкала: залито, витрачено, злито"></svg></div>
     <div>
       <div class="bort" id="bort"></div>
-      <div class="eq" id="eq"></div>
       <div class="lbl">Середня витрата в польоті</div>
       <div class="big" id="rate">—<small>л/год</small></div>
       <div class="kpis">
+        <div class="k w"><b id="eng">—</b><span>двигун</span></div>
+        <div class="k w"><b id="prop">—</b><span>пропелер</span></div>
         <div class="k"><b id="used">—</b><span>витрачено, л</span></div>
         <div class="k"><b id="time">—</b><span>час у повітрі</span></div>
         <div class="k"><b id="oil">—</b><span>масла в суміші, л</span></div>
@@ -180,8 +181,8 @@ function calc(){
   const s={};for(const k of F)s[k]=$(k).value;
   try{localStorage.setItem('trike-fuel',JSON.stringify(s))}catch(e){}
   $('bort').textContent=s.note.trim()?'Борт № '+s.note.trim():'';
-  const eng=[s.ename,s.etype.toLowerCase(),s.cyl.toLowerCase()].filter(Boolean).join(' · ');
-  $('eq').textContent=[eng?'Двигун: '+eng:'',s.ptype?'Пропелер: '+s.ptype:''].filter(Boolean).join('\n');
+  $('eng').textContent=[s.ename,s.etype.toLowerCase(),s.cyl.toLowerCase()].filter(Boolean).join(' · ')||'—';
+  $('prop').textContent=s.ptype||'—';
   const filled=num(s.filled),dr=num(s.drained),tank=num(s.tank),ratio=num(s.ratio),sp=num(s.speed);
   const hrs=(num(s.h)||0)+(num(s.m)||0)/60;
   const two=s.etype==='Двотактний';
